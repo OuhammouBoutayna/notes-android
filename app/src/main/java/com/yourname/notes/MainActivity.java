@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -28,7 +29,15 @@ import com.google.gson.JsonArray;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
 public class MainActivity extends AppCompatActivity {
+
+    private NotesApi SERVER;
 
     private static final String TAG = "Lifecycle";
     private static final int[] NOTE_BACKGROUNDS = {
@@ -70,16 +79,41 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         Log.d(TAG, "Main onCreate");
+        Log.d(NOTES_APP,"Inside on response");
 
         textCount = findViewById(R.id.textCount);
         textEmpty = findViewById(R.id.textEmpty);
         notesContainer = findViewById(R.id.notesContainer);
+         SERVER = new Retrofit.Builder()
+                .baseUrl("https://bachelor-gl.site/")
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(NotesApi.class);
+        SERVER.getNotes().enqueue(new Callback<List<Note>>() {
+            @Override
+            public void onResponse(Call<List<Note>> call, Response<List<Note>> response) {
+                Log.d(NOTES_APP,"Inside on response");
 
+                if(response.isSuccessful()){
+                  response.body().stream().forEach((note)->addNote(note));
+                }
+                else {
+                    Log.e(NOTES_APP,response.message());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Note>> call, Throwable t) {
+                Log.e(NOTES_APP,t.getMessage());
+
+
+            }
+        });
         /*addNote(getString(R.string.seed_title_1), getString(R.string.seed_body_1));
         addNote(getString(R.string.seed_title_2), getString(R.string.seed_body_2));
         addNote(getString(R.string.seed_title_3), getString(R.string.seed_body_3));
         updateCount();*/
-        Thread call = new Thread(()->{
+       /* Thread call = new Thread(()->{
             try{
                String res = download(urlApi);
                Log.d(NOTES_APP, res);
@@ -104,7 +138,7 @@ public class MainActivity extends AppCompatActivity {
         });
         call.start();
 
-
+*/
         Button buttonAdd = findViewById(R.id.buttonAdd);
         editTitle = findViewById(R.id.editTitle);
         editBody = findViewById(R.id.editBody);
@@ -163,6 +197,19 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         textError.setVisibility(View.GONE);
+        SERVER.createNote(new NotesInput(title,body)).enqueue(new Callback<Note>() {
+            @Override
+            public void onResponse(Call<Note> call, Response<Note> response) {
+                if (response.isSuccessful()) {
+                    addNote(response.body());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Note> call, Throwable t) {
+
+            }
+        });
         //addNote(title, body);
         updateCount();
         editTitle.setText("");

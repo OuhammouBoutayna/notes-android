@@ -7,6 +7,9 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
 public class NoteActivity extends AppCompatActivity {
 
     public static final String EXTRA_TITLE = "com.yourname.notes.EXTRA_TITLE";
@@ -17,8 +20,12 @@ public class NoteActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+
         setContentView(R.layout.activity_note);
         Log.d(TAG, "Note onCreate");
+
+
 
         String title = getIntent().getStringExtra(EXTRA_TITLE);
         String body = getIntent().getStringExtra(EXTRA_BODY);
@@ -32,6 +39,7 @@ public class NoteActivity extends AppCompatActivity {
 
         findViewById(R.id.buttonBack).setOnClickListener(v -> finish());
         findViewById(R.id.buttonShare).setOnClickListener(v -> share(title, body));
+
     }
 
     private void share(String title, String body) {

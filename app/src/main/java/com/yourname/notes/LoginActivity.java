@@ -13,14 +13,13 @@ import retrofit2.Callback;
 import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
-import retrofit2.converter.scalars.ScalarsConverterFactory;
 
 public class LoginActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_login);
+       /* setContentView(R.layout.activity_login);
 
         EditText user = findViewById(R.id.editTextText);
         EditText pass = findViewById(R.id.editTextText2);
@@ -60,5 +59,5 @@ public class LoginActivity extends AppCompatActivity {
             });
 
         });
-    }
+    */}
 }
