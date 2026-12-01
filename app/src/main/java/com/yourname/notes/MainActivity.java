@@ -1,4 +1,11 @@
 package com.yourname.notes;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -16,6 +23,11 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.gson.JsonArray;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "Lifecycle";
@@ -25,6 +37,7 @@ public class MainActivity extends AppCompatActivity {
             R.drawable.bg_note_lavender,
             R.drawable.bg_note_peach
     };
+    public static final String NOTES_APP = "notes app";
 
     private TextView textCount;
     private TextView textEmpty;
@@ -34,6 +47,8 @@ public class MainActivity extends AppCompatActivity {
     private EditText editBody;
     private TextView textError;
     private TextView textCounter;
+
+    private final String urlApi ="https://bachelor-gl.site/notes";
 
     private final TextWatcher formWatcher = new TextWatcher() {
         @Override
@@ -60,10 +75,36 @@ public class MainActivity extends AppCompatActivity {
         textEmpty = findViewById(R.id.textEmpty);
         notesContainer = findViewById(R.id.notesContainer);
 
-        addNote(getString(R.string.seed_title_1), getString(R.string.seed_body_1));
+        /*addNote(getString(R.string.seed_title_1), getString(R.string.seed_body_1));
         addNote(getString(R.string.seed_title_2), getString(R.string.seed_body_2));
         addNote(getString(R.string.seed_title_3), getString(R.string.seed_body_3));
-        updateCount();
+        updateCount();*/
+        Thread call = new Thread(()->{
+            try{
+               String res = download(urlApi);
+               Log.d(NOTES_APP, res);
+                JSONArray notes = new JSONArray(res);
+
+                Log.d(NOTES_APP,"Le nombre de notes est :"+notes.length());
+                for(int i=0; i<notes.length();i++){
+                    JSONObject jsonObject = notes.getJSONObject(i);
+                    int id =jsonObject.getInt("id");
+                    String title = jsonObject.getString("title");
+                    String description = jsonObject.getString("description");
+                    String created_at = jsonObject.getString("created_at");
+                    String updated_at = jsonObject.getString("updated_at");
+                    Note n = new Note(id,title,description,created_at,updated_at);
+
+                    runOnUiThread(()->addNote(n));
+                }
+
+            }catch(Exception e){
+                Log.e(NOTES_APP,"erroor",e);
+            }
+        });
+        call.start();
+
+
         Button buttonAdd = findViewById(R.id.buttonAdd);
         editTitle = findViewById(R.id.editTitle);
         editBody = findViewById(R.id.editBody);
@@ -73,6 +114,7 @@ public class MainActivity extends AppCompatActivity {
         buttonAdd.setOnClickListener(v -> addNoteFromComposer());
         editTitle.addTextChangedListener(formWatcher);
         editBody.addTextChangedListener(formWatcher);
+
     }
 
     private void updateCount() {
@@ -92,19 +134,18 @@ public class MainActivity extends AppCompatActivity {
         card.setPadding(padding, padding, padding, padding);
         notesContainer.addView(card);
     }*/
-
-    private void addNote(String title, String body) {
+    private void addNote(Note note) {
         View card = LayoutInflater.from(this).inflate(R.layout.item_note, notesContainer, false);
         TextView cardTitle = card.findViewById(R.id.textNoteTitle);
         TextView cardBody = card.findViewById(R.id.textNoteBody);
-        cardTitle.setText(title);
-        cardBody.setText(body);
-        cardBody.setVisibility(body.isEmpty() ? View.GONE : View.VISIBLE);
+        cardTitle.setText(note.getTitle());
+        cardBody.setText(note.getDescription());
+        cardBody.setVisibility(note.getDescription().isEmpty() ? View.GONE : View.VISIBLE);
         int background = NOTE_BACKGROUNDS[notesAdded % NOTE_BACKGROUNDS.length];
         card.setBackgroundResource(background);
         notesAdded++;
 
-        card.setOnClickListener(v -> openNote(title, body, background));
+        card.setOnClickListener(v -> openNote(note.getTitle(), note.getDescription(), background));
         card.setOnLongClickListener(v -> {
             notesContainer.removeView(card);
             updateCount();
@@ -122,13 +163,12 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         textError.setVisibility(View.GONE);
-        addNote(title, body);
+        //addNote(title, body);
         updateCount();
         editTitle.setText("");
         editBody.setText("");
         Toast.makeText(this, R.string.note_added, Toast.LENGTH_SHORT).show();
     }
-
     private void updateForm() {
         int length = editBody.length();
         textCounter.setText(getString(R.string.counter, length));
@@ -187,5 +227,35 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         Log.d(TAG, "Main onDestroy");
+    }
+
+    private String download(String urlString) throws IOException {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlString);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+            conn.setRequestProperty("Accept", "application/json");
+
+            int code = conn.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new IOException("HTTP " + code);
+            }
+
+            try (InputStream in = conn.getInputStream();
+                 BufferedReader reader = new BufferedReader(
+                         new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line).append('\n');
+                }
+                return sb.toString();
+            }
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 }
